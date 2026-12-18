@@ -148,6 +148,12 @@ def forward(X, params, activation):
 
     return probs, cache
 
+def compute_loss(probs, Y):
+    epsilon = 1e-12 #to avoid log(0)=-00
+    probs = np.clip(probs, epsilon, 1.0)
+    loss = -np.sum(Y * np.log(probs)) / len(Y) 
+    return loss
+
 ##########################temporary part##############
 if __name__ == "__main__":
     X, y = load_data(".")      
