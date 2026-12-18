@@ -14,6 +14,24 @@ def load_data(path):
     print("X shape:", X.shape, " y shape:", y.shape)
     return X, y
 
+def check_data(X, y):
+    print("Missing values:", np.isnan(X).sum())
+    print("Pixel range:", X.min(), "to", X.max())
+    print("Labels found:", np.unique(y))
+    print("Images per class:", np.bincount(y))
+
+def clean_data(X, y):
+    valid = (~np.isnan(X).any(axis=1)
+             & (X >= 0).all(axis=1) & (X <= 255).all(axis=1)
+             & (y >= 0) & (y <= 9))
+    X, y = X[valid], y[valid]
+    print("Removed invalid rows:", (~valid).sum())
+
+    _, keep = np.unique(X, axis=0, return_index=True)
+    keep = np.sort(keep)
+    print("Removed duplicate images:", len(X) - len(keep))
+    return X[keep], y[keep]
+
 def split_data(X, y):
     np.random.seed(42)                      
     order = np.random.permutation(len(X))
@@ -129,27 +147,6 @@ def forward(X, params, activation):
     cache["A" + str(L)] = probs
 
     return probs, cache
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ##########################temporary part##############
 if __name__ == "__main__":
