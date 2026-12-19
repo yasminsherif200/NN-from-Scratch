@@ -154,6 +154,33 @@ def compute_loss(probs, Y):
     loss = -np.sum(Y * np.log(probs)) / len(Y) 
     return loss
 
+def backward(Y, params, cache, activation):
+    num_layers = len(params) // 2 # w,b
+    grads = {}
+    m = Y.shape[0] 
+    probs = cache["A" + str(num_layers)] 
+    dZ = probs - Y #o/p error
+
+    for l in range(num_layers,0,-1): #calc w and b gradients
+        A_prev = cache["A" + str(l - 1)]
+        grads["dW" + str(l)] = (A_prev.T @ dZ) / m
+        grads["db" + str(l)] = np.sum(dZ, axis=0, keepdims=True) / m
+
+        # move to previous hidden layer
+        if l > 1:
+            W = params["W" + str(l)]
+            dA_prev = dZ @ W.T
+
+            Z_prev = cache["Z" + str(l - 1)]
+            A_prev = cache["A" + str(l - 1)]
+
+            #calc activation derivative & previous layer error
+            if activation == "relu":
+                dZ = dA_prev * (Z_prev > 0)
+            elif activation == "sigmoid":
+                dZ = dA_prev * A_prev * (1 - A_prev)
+    return grads
+
 ##########################temporary part##############
 if __name__ == "__main__":
     X, y = load_data(".")      
