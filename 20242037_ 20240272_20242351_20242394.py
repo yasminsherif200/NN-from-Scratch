@@ -181,6 +181,13 @@ def backward(Y, params, cache, activation):
                 dZ = dA_prev * A_prev * (1 - A_prev)
     return grads
 
+def update_params(params, grads, learning_rate):
+    num_layers = len(params) // 2
+    for l in range(1, num_layers + 1):
+        params["W" + str(l)] -= learning_rate * grads["dW" + str(l)]
+        params["b" + str(l)] -= learning_rate * grads["db" + str(l)]
+    return params
+
 ##########################temporary part##############
 if __name__ == "__main__":
     X, y = load_data(".")      
