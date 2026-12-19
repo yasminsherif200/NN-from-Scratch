@@ -148,6 +148,9 @@ def forward(X, params, activation):
 
     return probs, cache
 
+def one_hot_encode(y, num_classes=10):
+    return np.eye(num_classes)[y]
+
 def compute_loss(probs, Y):
     epsilon = 1e-12 #to avoid log(0)=-00
     probs = np.clip(probs, epsilon, 1.0)
@@ -179,6 +182,8 @@ def backward(Y, params, cache, activation):
                 dZ = dA_prev * (Z_prev > 0)
             elif activation == "sigmoid":
                 dZ = dA_prev * A_prev * (1 - A_prev)
+            else:
+                raise ValueError("activation must be 'relu' or 'sigmoid'")
     return grads
 
 def update_params(params, grads, learning_rate):
@@ -187,22 +192,3 @@ def update_params(params, grads, learning_rate):
         params["W" + str(l)] -= learning_rate * grads["dW" + str(l)]
         params["b" + str(l)] -= learning_rate * grads["db" + str(l)]
     return params
-
-##########################temporary part##############
-if __name__ == "__main__":
-    X, y = load_data(".")      
-    X_train, y_train, X_val, y_val, X_test, y_test = split_data(X, y)
-    X_train, mean = preprocess(X_train)
-    X_val, _ = preprocess(X_val, mean)
-    X_test, _ = preprocess(X_test, mean)
-
-    print("Train:", X_train.shape, y_train.shape)
-    print("Val:  ", X_val.shape, y_val.shape)
-    print("Test: ", X_test.shape, y_test.shape)
-
-    def forward(X, params, activation):
-        scores = np.random.rand(len(X), 10)
-        return scores / scores.sum(axis=1, keepdims=True), None
-
-    evaluate(X_test, y_test, None, "relu")
-    #######################################################
