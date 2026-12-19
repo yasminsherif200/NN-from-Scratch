@@ -95,13 +95,13 @@ def get_user_config():
     return hidden_sizes, activation
 
 def sigmoid(Z):
-    Z = np.clip(Z, -500, 500)           
+    Z = np.clip(Z, -500, 500)            #overflow prevention
     return 1.0 / (1.0 + np.exp(-Z))
 
 def relu(Z):
     return np.maximum(0, Z)
 
-def softmax(Z):
+def softmax(Z):  # score -> probability
     Z = Z - np.max(Z, axis=1, keepdims=True)  
     exp_Z = np.exp(Z)
     return exp_Z / np.sum(exp_Z, axis=1, keepdims=True)
@@ -114,13 +114,13 @@ def apply_activation(Z, activation):
     raise ValueError("activation must be 'relu' or 'sigmoid'")
 
 def init_params(layer_sizes, activation, seed=0):
-    rng = np.random.RandomState(seed)
+    rng = np.random.RandomState(seed) #random number generator for weights and biases
     params = {}
-    num_layers = len(layer_sizes) - 1
+    num_layers = len(layer_sizes) - 1 #no. of transitions between layers
 
     for l in range(1, num_layers + 1):
         n_in, n_out = layer_sizes[l - 1], layer_sizes[l]
-        is_output = (l == num_layers)
+        is_output = (l == num_layers) 
         if activation == "relu" and not is_output:
             scale = np.sqrt(2.0 / n_in)          
         else:
@@ -192,3 +192,74 @@ def update_params(params, grads, learning_rate):
         params["W" + str(l)] -= learning_rate * grads["dW" + str(l)]
         params["b" + str(l)] -= learning_rate * grads["db" + str(l)]
     return params
+
+#ISRAAAAAAAAAAAA
+
+def train(X_train, y_train, X_val, y_val, params, activation, epochs=20, batch_size=64 ,learning_rate=0.01):
+    history = {"train_loss": [], "val_loss": [] , "train_acc": [], "val_acc": []}
+    m = X_train.shape[0]
+    Y_val = one_hot_encode(y_val)
+
+    for epoch in range(epochs):
+        indices = np.random.permutation(m) #shuffle for best training
+
+        for start in range(0, m, batch_size):
+            end = min(start + batch_size, m)
+            batch_indices = indices[start:end]
+            X_batch, y_batch = X_train[batch_indices], y_train[batch_indices]
+            Y_batch = one_hot_encode(y_batch) #one hot encoding for loss calculation
+            probs, cache = forward(X_batch, params, activation)
+            grads = backward(Y_batch, params, cache, activation)
+            params = update_params(params, grads, learning_rate)
+        train_probs, _ = forward(X_train, params, activation)
+        train_loss= compute_loss(train_probs, one_hot_encode(y_train))
+        train_acc = np.mean(np.argmax(train_probs, axis=1) == y_train)
+
+        val_probs, _ = forward(X_val, params, activation)
+        val_loss = compute_loss(val_probs, Y_val)
+        val_acc = np.mean(np.argmax(val_probs, axis=1) == y_val)
+
+        history["train_loss"].append(train_loss)
+        history["val_loss"].append(val_loss)
+        history["train_acc"].append(train_acc)
+        history["val_acc"].append(val_acc)
+        print(f"Epoch {epoch + 1}/{epochs} - Train Loss: {train_loss:.4f}, Train Acc: {train_acc:.4f}, Val Loss: {val_loss:.4f}, Val Acc: {val_acc:.4f}")
+
+    return params, history
+
+
+def predict(sample, params, activation , mean=None):
+    sample = sample.reshape(1, -1)  # reshape to (1, 784)
+    sample,_ = preprocess(sample, mean)
+    probs, _ = forward(sample , params, activation)
+    class_index = np.argmax(probs ,axis=1)[0]
+    print("Predicted class:" , CLASS_NAMES[class_index])
+    return class_index
+
+def main():
+    path = "data"
+    X, y = load_data(path)
+    check_data(X, y)
+    X, y = clean_data(X, y)
+    X_train_raw, y_train, X_val_raw, y_val, X_test_raw, y_test = split_data(X, y)
+    X_train, mean = preprocess(X_train_raw)
+    X_val, _ = preprocess(X_val_raw, mean)
+    X_test, _ = preprocess(X_test_raw, mean)
+
+    hidden_sizes, activation = get_user_config()
+    layer_sizes = [784] + hidden_sizes + [10]
+    params = init_params(layer_sizes, activation)
+
+    params, history = train(
+        X_train, y_train,
+        X_val, y_val,
+        params, activation,
+        epochs=20,
+        batch_size=64,
+        learning_rate=0.01
+    )
+    evaluate(X_test, y_test, params, activation)
+    print("\nTesting prediction on one image:")
+    predict(X_test_raw[0], params, activation, mean)
+if __name__ == "__main__":
+    main()
